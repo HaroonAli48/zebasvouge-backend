@@ -8,6 +8,7 @@ import cartRoute from "./routes/cartRoutes.js";
 import router from "./routes/orderRoutes.js";
 import connectCloudinary from "./config/cloudinary.js";
 import categoryRouter from "./routes/categoryRoutes.js";
+import imagesRouter from "./routes/imagesRouter.js";
 
 const app = express();
 app.use(express.json());
@@ -23,6 +24,7 @@ app.use("/api/user", userRouter);
 app.use("/api/cart", cartRoute);
 app.use("/api/order", router);
 app.use("/api/cat", categoryRouter);
+app.use("/api/images", imagesRouter);
 
 app.get("/", (req, res) => {
   res.send("HMH studio server");

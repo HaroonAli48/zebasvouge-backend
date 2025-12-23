@@ -1,5 +1,9 @@
 import express from "express";
-import { registerUser, loginUser } from "../controllers/userController.js";
+import {
+  registerUser,
+  loginUser,
+  adminLogin,
+} from "../controllers/userController.js";
 import authUser from "../middleware/auth.js";
 
 const userRouter = express.Router();
@@ -14,5 +18,6 @@ userRouter.get("/profile", authUser, (req, res) => {
     Username: req.username,
   });
 });
+userRouter.post("/admin", adminLogin);
 
 export default userRouter;

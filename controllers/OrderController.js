@@ -74,6 +74,23 @@ export const getProductsFromOrder = async (req, res) => {
   }
 };
 
+export const deleteOrder = async (req, res) => {
+  try {
+    const { id } = req.body;
+
+    if (!id) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Order ID is required" });
+    }
+    await orderModel.findByIdAndDelete(id);
+    res.json({ success: true, message: "Order deleted successfully" });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 export const updateOrderStatus = async (req, res) => {
   try {
     const { id, status } = req.body;

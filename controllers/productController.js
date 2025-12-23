@@ -1,3 +1,4 @@
+import ImageModel from "../models/ImageModel.js";
 import productModel from "../models/productModel.js";
 import { v2 as cloudinary } from "cloudinary";
 
@@ -44,6 +45,79 @@ const addProduct = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: error.message });
+  }
+};
+
+const updateProduct = async (req, res) => {
+  try {
+    const {
+      id,
+      name,
+      description,
+      price,
+      discount,
+      category,
+      subCategory,
+      sizes,
+      colours,
+      bestseller,
+      hotSeller,
+      stock,
+    } = req.body;
+
+    if (!id) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Product ID is required" });
+    }
+
+    const updateFields = {};
+
+    if (name !== undefined) updateFields.name = name;
+    if (description !== undefined) updateFields.description = description;
+    if (price !== undefined)
+      updateFields.price = parseFloat(Number(price).toFixed(2));
+    if (discount !== undefined)
+      updateFields.discount = parseFloat(Number(discount).toFixed(2));
+    if (category !== undefined) updateFields.category = category;
+    if (subCategory !== undefined) updateFields.subCategory = subCategory;
+    if (sizes !== undefined) {
+      updateFields.sizes =
+        typeof sizes === "string" ? JSON.parse(sizes) : sizes;
+    }
+    if (colours !== undefined) {
+      updateFields.colours =
+        typeof colours === "string" ? JSON.parse(colours) : colours;
+    }
+    if (bestseller !== undefined)
+      updateFields.bestseller = bestseller === "true" || bestseller === true;
+    if (hotSeller !== undefined)
+      updateFields.hotSeller = hotSeller === "true" || hotSeller === true;
+    if (stock !== undefined) updateFields.stock = stock;
+
+    const updatedProduct = await productModel.findByIdAndUpdate(
+      id,
+      updateFields,
+      { new: true }
+    );
+
+    if (!updatedProduct) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Product updated successfully",
+      product: updatedProduct,
+    });
+  } catch (error) {
+    console.error("Update error:", error);
+    res
+      .status(500)
+      .json({ success: false, message: "Server error", error: error.message });
   }
 };
 
@@ -134,7 +208,6 @@ const addReview = async (req, res) => {
     }
     reviewData[itemId].push(message);
 
-    // Update the user document in the database
     await userModel.findByIdAndUpdate(userId, { reviewData });
 
     res.status(200).json({ success: true, message: { reviewData } });
@@ -146,7 +219,7 @@ const addReview = async (req, res) => {
 
 const getReviews = async (req, res) => {
   try {
-    const { itemId } = req.body; // Item ID to fetch reviews for
+    const { itemId } = req.body;
 
     if (!itemId) {
       return res
@@ -154,12 +227,10 @@ const getReviews = async (req, res) => {
         .json({ success: false, message: "Item ID is required" });
     }
 
-    // Find users who have reviewed this item
     const usersWithReviews = await userModel.find({
       [`reviewData.${itemId}`]: { $exists: true },
     });
 
-    // Extract reviews
     const reviews = usersWithReviews.map((user) => ({
       userName: user.name,
       review: user.reviewData[itemId],
@@ -172,12 +243,54 @@ const getReviews = async (req, res) => {
   }
 };
 
+const addImage = async (req, res) => {
+  try {
+    const urls = await Promise.all(
+      ["pic1", "pic2", "pic3"].map(async (key) => {
+        if (req.files[key]) {
+          const result = await cloudinary.uploader.upload(
+            req.files[key][0].path,
+            { resource_type: "image" }
+          );
+          return result.secure_url;
+        }
+        return null;
+      })
+    );
+
+    const newImage = new ImageModel({
+      pic1: urls[0],
+      pic2: urls[1],
+      pic3: urls[2],
+    });
+
+    await newImage.save();
+    res.json({ message: "Images uploaded successfully!" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Upload failed", error: err.message });
+  }
+};
+
+const getImages = async (req, res) => {
+  try {
+    const images = await ImageModel.find();
+    res.json({ success: true, images });
+  } catch (error) {
+    console.error("Error fetching images:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
 export {
   addProduct,
   removeProduct,
   addReview,
   getReviews,
   updateStock,
+  addImage,
+  getImages,
   listProducts,
   singleProduct,
+  updateProduct,
 };
