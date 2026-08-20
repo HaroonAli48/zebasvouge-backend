@@ -250,14 +250,20 @@ const addImage = async (req, res) => {
         if (req.files[key]) {
           const result = await cloudinary.uploader.upload(
             req.files[key][0].path,
-            { resource_type: "image" }
+            { resource_type: "image" },
           );
+
           return result.secure_url;
         }
+
         return null;
-      })
+      }),
     );
 
+    // Delete all previous image documents
+    await ImageModel.deleteMany({});
+
+    // Save the new images
     const newImage = new ImageModel({
       pic1: urls[0],
       pic2: urls[1],
@@ -265,22 +271,41 @@ const addImage = async (req, res) => {
     });
 
     await newImage.save();
-    res.json({ message: "Images uploaded successfully!" });
+
+    res.json({
+      success: true,
+      message: "Images uploaded successfully!",
+      data: newImage,
+    });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Upload failed", error: err.message });
+
+    res.status(500).json({
+      success: false,
+      message: "Upload failed",
+      error: err.message,
+    });
   }
 };
 
 const getImages = async (req, res) => {
   try {
-    const images = await ImageModel.find();
-    res.json({ success: true, images });
-  } catch (error) {
-    console.error("Error fetching images:", error);
-    res.status(500).json({ success: false, message: "Internal server error" });
+    const images = await ImageModel.findOne().sort({ _id: -1 });
+
+    res.json({
+      success: true,
+      data: images,
+    });
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to get images",
+    });
   }
 };
+
 
 export {
   addProduct,
